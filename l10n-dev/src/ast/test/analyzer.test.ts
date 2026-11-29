@@ -331,6 +331,22 @@ describe('ScriptAnalyzer', () => {
             expect((result[key]! as { comment: string[] }).comment[0]).toBe(comment);
         });
 
+        it('args are object with comment before message', async () => {
+            const analyzer = new ScriptAnalyzer();
+            const comment = 'This is a comment';
+            const result = await analyzer.analyze({
+                extension: '.ts',
+                contents: `
+                    import { l10n } from 'vscode';
+                    l10n.t({
+                        comment: ['${comment}'],
+                        message: '${basecaseText}',
+                        args: ['this is an arg']
+                    });`
+            });
+            expect(result).toEqual({ [`${basecaseText}/${comment}`]: { message: basecaseText, comment: [comment] } });
+        });
+
         it('@vscode/l10n does not pickup config calls', async () => {
             const analyzer = new ScriptAnalyzer();
             const result = await analyzer.analyze({
