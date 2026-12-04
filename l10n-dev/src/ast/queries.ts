@@ -61,6 +61,18 @@ export const importOrRequireQuery = `${variableDeclaratorRequireQuery}
 ${assignmentExpressionRequireQuery}
 ${importQuery}`;
 
+// matches `message: '...'` in the options object of a t() call
+const messagePairQuery = `(pair
+	key: (property_identifier) @message-prop (#eq? @message-prop message)
+	value: [(string) (template_string (template_substitution)? @message_template_arg)] @message
+)`;
+
+// matches `comment: ...` in the options object of a t() call
+const commentPairQuery = `(pair
+	key: (property_identifier) @comment-prop (#eq? @comment-prop comment)
+	value: [(string) (array) (template_string)] @comment
+)`;
+
 // Gets a query that will find and extract all t() calls into @message and @comment
 // NOTE: the `(_)*` in the template string query is a workaround for
 // https://github.com/tree-sitter/tree-sitter-typescript/issues/339
@@ -80,16 +92,8 @@ export function getTQuery({ vscode = 'vscode', l10n = 'l10n', t = 't' }: IAltern
 			(template_string (_)* @sub) @tagged_template
 			(arguments . [(string) (template_string (template_substitution)? @message_template_arg)] @message)
 			(arguments . (number) @message)
-			(arguments . (object
-				(pair
-					key: (property_identifier) @message-prop (#eq? @message-prop message)
-					value: [(string) (template_string (template_substitution)? @message_template_arg)] @message
-				)
-				(pair
-					key: (property_identifier) @comment-prop (#eq? @comment-prop comment)
-					value: [(string) (array) (template_string)] @comment
-				)
-			))
+			(arguments . (object ${messagePairQuery} ${commentPairQuery}))
+			(arguments . (object ${commentPairQuery} ${messagePairQuery}))
 		]
 	)`;
 }
