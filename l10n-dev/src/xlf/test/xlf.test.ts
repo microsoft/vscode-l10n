@@ -5,6 +5,7 @@
 
 import { describe, it, expect } from '@jest/globals';
 import { XLF } from "../xlf";
+import { parseStringPromise } from 'xml2js';
 
 describe('XLF', () => {
     describe('toString', () => {
@@ -20,6 +21,25 @@ describe('XLF', () => {
             xlf.addFile('package', { Hello: 'World' });
             const result = xlf.toString();
             expect(result).toBe('<?xml version="1.0" encoding="utf-8"?>\r\n<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">\r\n  <file original="package" source-language="en" datatype="plaintext"><body>\r\n    <trans-unit id="Hello">\r\n      <source xml:lang="en">World</source>\r\n    </trans-unit>\r\n  </body></file>\r\n</xliff>');
+        });
+
+        it.each([
+            'command.title',
+            'command&title',
+            'command<title',
+            'command>title',
+            'command"title',
+            "command'title",
+            'command\ntitle',
+            'command\rtitle',
+            'command&amp;title',
+            'command&#10;title',
+        ])('preserves the explicit ID %j after XML parsing', async (id) => {
+            const xlf = new XLF();
+            xlf.addFile('package', { [id]: 'Source message' });
+
+            const parsed = await parseStringPromise(xlf.toString());
+            expect(parsed.xliff.file[0].body[0]['trans-unit'][0].$.id).toBe(id);
         });
 
         it('sorts files by name and items by message', () => {
