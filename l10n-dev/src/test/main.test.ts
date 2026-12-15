@@ -5,6 +5,7 @@
 
 import { describe, it, expect } from "@jest/globals";
 import { getL10nFilesFromXlf, getL10nJson, getL10nPseudoLocalized, getL10nXlf } from "../main";
+import { Builder, parseStringPromise } from 'xml2js';
 
 describe('main', () => {
 	describe('getL10nJson', () => {
@@ -78,6 +79,40 @@ describe('main', () => {
 	});
 
 	describe('getL10nXlf', () => {
+		it('round trips explicit package keys without changing hashed bundle keys', async () => {
+			const packageMessages = {
+				'open&close': 'Open',
+				'left<right': 'Compare',
+				'quote"label': 'Quote',
+			};
+			const files = new Map<string, Record<string, string>>([
+				['package', packageMessages],
+				['bundle', { Hello: 'Hello' }],
+			]);
+			const parsed = await parseStringPromise(getL10nXlf(files));
+			for (const file of parsed.xliff.file) {
+				file.$['target-language'] = 'de';
+				for (const unit of file.body[0]['trans-unit']) {
+					unit.target = ['Translated'];
+				}
+			}
+
+			const translated = new Builder().buildObject(parsed);
+			const result = await getL10nFilesFromXlf(translated);
+			expect(result).toEqual([
+				{ name: 'bundle', language: 'de', messages: { Hello: 'Translated' } },
+				{
+					name: 'package',
+					language: 'de',
+					messages: {
+						'open&close': 'Translated',
+						'left<right': 'Translated',
+						'quote"label': 'Translated',
+					},
+				},
+			]);
+		});
+
 		it('works', () => {
 			const map = new Map();
 			map.set('a', {

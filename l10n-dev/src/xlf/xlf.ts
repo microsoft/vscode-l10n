@@ -102,7 +102,8 @@ export class XLF {
 		const id = item.id.startsWith(item.message)
 			? hashedIdSignal + crypto.createHash('sha256').update(item.id, 'binary').digest('hex')
 			: item.id;
-		this.appendNewLine(`<trans-unit id="${encodeEntities(id)}">`, 4);
+		// addFile already escapes explicit IDs; generated hashes contain no XML special characters.
+		this.appendNewLine(`<trans-unit id="${id}">`, 4);
 		this.appendNewLine(`<source xml:lang="${this.sourceLanguage}">${item.message}</source>`, 6);
 
 		if (item.comment) {
